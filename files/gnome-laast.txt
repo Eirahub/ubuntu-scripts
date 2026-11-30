@@ -5,3 +5,5 @@
 /org/gnome/desktop/lockdown/disable-lock-screen
 /org/gnome/desktop/background/picture-uri
 /org/gnome/desktop/background/picture-uri-dark
+/org/gnome/mutter/dynamic-workspaces
+/org/gnome/desktop/wm/preferences/num-workspaces
