@@ -5,7 +5,7 @@
 # Moduler som kjøres, i denne rekkefølgen. Fjern et navn for å slå av modulen.
 # En avslått modul rydder etter seg hvis den kan (f.eks. fjerner brave autostart).
 # Tilgjengelige: se mappen modules/.
-MODULES="pakker java vscode intellij brave multimc instance-java halisoncode elevbruker ssh tailscale rustdesk systeminnstillinger wifi nullstill keyring desktop"
+MODULES="pakker java vscode intellij brave multimc halisoncode instance-java elevbruker ssh tailscale rustdesk systeminnstillinger wifi nullstill keyring desktop"
 
 # Hvor laptopene henter siste versjon av dette repoet
 REPO_TARBALL="https://codeload.github.com/Eirahub/ubuntu-scripts/tar.gz/refs/heads/main"
@@ -42,6 +42,10 @@ VSCODE_EXTENSIONS="ms-python.python"
 MULTIMC_URL="https://files.multimc.org/downloads/mmc-stable-lin64.tar.gz"
 MULTIMC_NEW_DIR="MultiMC"           # relativt til hjemmemappen, brukes hvis MultiMC mangler
 MULTIMC_MEMORY_MB=""                # minne til Minecraft i MB, tom = en tredel av RAM (2048 til 4096)
+MULTIMC_LANGUAGE="nb"               # nb = bokmål (ca. halvparten oversatt, resten engelsk), nn = nynorsk, en_US = engelsk
+MULTIMC_JAVA="25"                   # Java MultiMC bruker som standard (instansene får sin egen av instance-java)
+# MultiMC settes opp så den starter rett på instanslista: språk, Java, minne, ingen analytics og ingen
+# oppdateringsspørsmål (scriptet oppdaterer). Bare Microsoft-kontoen må legges inn.
 
 # --- instance-java: gi hver MultiMC-instans riktig Java (17, 21 eller 25) ---
 # (ingen innstillinger, bruker JAVA_KIND over)
@@ -102,3 +106,6 @@ HALISON_INSTANCE_MATCH="Halison"
 HALISON_REPO="halisonworks/mod-halisoncode"
 HALISON_PRERELEASE=1                # 1 = ta med pre-releases
 HALISON_FABRIC_API=1                # 1 = hent også Fabric API til Fabric-instanser
+# Ny instans "Halison Code <versjon>" for den nyeste Minecraft-versjonen i siste release, når den mangler.
+# Eldre instanser blir liggende. Tom = ikke lag instanser.
+HALISON_NEW_INSTANCE_LOADER="neoforge"   # neoforge eller fabric
