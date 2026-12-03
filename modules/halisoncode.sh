@@ -138,7 +138,7 @@ PY
 # Lager "Halison Code <mc>" for den nyeste Minecraft-versjonen i siste release, hvis ingen Halison-instans har den.
 # Mod-jar-en legges inn av løkka i user_part, Java av instance-java.
 new_instance() {
-  local loader=$HALISON_NEW_INSTANCE_LOADER mc root inst name l v dir pack
+  local loader=$HALISON_NEW_INSTANCE_LOADER mc root inst name l v dir pack tmp
   [ -n "$loader" ] || return 0
   root=$(multimc_dirs | head -n1)
   [ -n "$root" ] || { log "Fant ikke MultiMC, lager ingen instans."; return 0; }
@@ -158,15 +158,22 @@ new_instance() {
   name="Halison Code $mc"
   dir="$root/instances/$name"
   if [ -e "$dir" ]; then log "$name finnes fra før med en annen loader, lager ingen ny."; return 0; fi
-  mkdir -p "$dir/.minecraft/mods"
-  printf '%s\n' "$pack" > "$dir/mmc-pack.json"
-  printf '%s\n' "InstanceType=OneSix" "name=$name" "iconKey=default" > "$dir/instance.cfg"
+  # Lages ferdig ved siden av (med moden) og flyttes inn til slutt: en åpen MultiMC leser instances/ på nytt
+  # når mappa endres, og skal ikke se en halvferdig instans
+  tmp=$(mktemp -d "$root/.halison-ny.XXXXXX")
+  mkdir -p "$tmp/.minecraft/mods"
+  printf '%s\n' "$pack" > "$tmp/mmc-pack.json"
+  printf '%s\n' "InstanceType=OneSix" "name=$name" "iconKey=default" > "$tmp/instance.cfg"
+  update_mod "$tmp/.minecraft/mods" "$loader" "$mc" "$name"
+  if [ "$loader" = fabric ] && [ "$HALISON_FABRIC_API" = 1 ]; then update_fabric_api "$tmp/.minecraft/mods" "$mc" "$name"; fi
+  chmod 755 "$tmp"
+  mv "$tmp" "$dir"
   log "Laget instansen $name ($loader)."
 }
 
 user_part() {
   local inst name mods has loader mc
-  if [ -n "$HALISON_NEW_INSTANCE_LOADER" ] && ! pgrep -u "$(id -u)" -x MultiMC >/dev/null 2>&1; then
+  if [ -n "$HALISON_NEW_INSTANCE_LOADER" ]; then
     if load_releases; then new_instance; else log "Fikk ikke kontakt med GitHub, lager ingen instans."; fi
   fi
   while IFS= read -r inst; do
