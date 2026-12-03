@@ -1,6 +1,7 @@
 # halisoncode: siste Halison Code-mod fra GitHub (og Fabric API fra Modrinth) i MultiMC-instansene.
 # Får moden: instanser som har halisoncode-*.jar eller codeling-*.jar fra før,
 # og instanser med HALISON_INSTANCE_MATCH i navnet. Instansen må ha Fabric eller NeoForge.
+# Lager også "Halison Code <mc>" for den nyeste Minecraft-versjonen i siste release (HALISON_NEW_INSTANCE_LOADER).
 
 # Minecraft-versjon -> jar-target. Holdes i takt med scripts/setup-multimc.ps1 i mod-repoet.
 target_for() {
@@ -93,8 +94,81 @@ PY
   log "$name: installerte $fname."
 }
 
+# newest_target <loader> -> Minecraft-versjonen til den nyeste jar-en for <loader> i siste release, eller tomt
+newest_target() {
+  python3 -I - "$KK_TMP/releases.json" "$1" "$HALISON_PRERELEASE" <<'PY'
+import json, re, sys
+releases, loader, pre = json.load(open(sys.argv[1])), sys.argv[2], sys.argv[3] == "1"
+pat = re.compile(rf"^halisoncode-{re.escape(loader)}-([0-9.]+)-[^-]+\.jar$")
+for r in releases:
+    if r.get("draft") or (r.get("prerelease") and not pre):
+        continue
+    targets = [m.group(1) for a in r["assets"] if (m := pat.match(a["name"]))]
+    if targets:
+        print(max(targets, key=lambda v: [int(x) for x in v.split(".")]))
+        break
+PY
+}
+
+# pack_json <loader> <mc>: mmc-pack.json med loader-versjonen MultiMC kjenner for <mc>, eller tomt
+pack_json() {
+  python3 -I - "$1" "$2" "$UA" <<'PY'
+import json, sys, urllib.request
+loader, mc, ua = sys.argv[1:4]
+def index(uid):
+    req = urllib.request.Request(f"https://meta.multimc.org/v1/{uid}/index.json", headers={"User-Agent": ua})
+    return json.load(urllib.request.urlopen(req, timeout=30))["versions"]
+def for_mc(v):
+    return any(r.get("uid") == "net.minecraft" and r.get("equals") == mc for r in v.get("requires", []))
+comps = [{"uid": "net.minecraft", "version": mc, "important": True}]
+if loader == "neoforge":
+    vs = [v["version"] for v in index("net.neoforged") if for_mc(v)]   # nyeste først
+    pick = next((v for v in vs if "-" not in v), vs[0] if vs else None)
+    if not pick:
+        sys.exit()
+    comps.append({"uid": "net.neoforged", "version": pick})
+else:
+    if any(v["version"] == mc for v in index("net.fabricmc.intermediary")):
+        comps.append({"uid": "net.fabricmc.intermediary", "version": mc, "dependencyOnly": True})
+    comps.append({"uid": "net.fabricmc.fabric-loader", "version": index("net.fabricmc.fabric-loader")[0]["version"]})
+print(json.dumps({"formatVersion": 1, "components": comps}, indent=4))
+PY
+}
+
+# Lager "Halison Code <mc>" for den nyeste Minecraft-versjonen i siste release, hvis ingen Halison-instans har den.
+# Mod-jar-en legges inn av løkka i user_part, Java av instance-java.
+new_instance() {
+  local loader=$HALISON_NEW_INSTANCE_LOADER mc root inst name l v dir pack
+  [ -n "$loader" ] || return 0
+  root=$(multimc_dirs | head -n1)
+  [ -n "$root" ] || { log "Fant ikke MultiMC, lager ingen instans."; return 0; }
+  mc=$(newest_target "$loader")
+  [ -n "$mc" ] || { log "Ingen $loader-jar i siste release, lager ingen instans."; return 0; }
+  while IFS= read -r inst; do
+    name=$(basename "$inst")
+    read -r l v < <(instance_info "$inst")
+    if [ "$l $v" = "$loader $mc" ] && { [[ "$name" == *"$HALISON_INSTANCE_MATCH"* ]] ||
+       [ -n "$(find "$(instance_mods_dir "$inst")" -maxdepth 1 -name 'halisoncode-*.jar' 2>/dev/null | head -n1)" ]; }; then
+      return 0
+    fi
+  done < <(multimc_instances)
+  if ! pack=$(pack_json "$loader" "$mc") || [ -z "$pack" ]; then
+    log "MultiMC kjenner ikke $loader for Minecraft $mc ennå, prøver neste gang."; return 0
+  fi
+  name="Halison Code $mc"
+  dir="$root/instances/$name"
+  if [ -e "$dir" ]; then log "$name finnes fra før med en annen loader, lager ingen ny."; return 0; fi
+  mkdir -p "$dir/.minecraft/mods"
+  printf '%s\n' "$pack" > "$dir/mmc-pack.json"
+  printf '%s\n' "InstanceType=OneSix" "name=$name" "iconKey=default" > "$dir/instance.cfg"
+  log "Laget instansen $name ($loader)."
+}
+
 user_part() {
   local inst name mods has loader mc
+  if [ -n "$HALISON_NEW_INSTANCE_LOADER" ] && ! pgrep -u "$(id -u)" -x MultiMC >/dev/null 2>&1; then
+    if load_releases; then new_instance; else log "Fikk ikke kontakt med GitHub, lager ingen instans."; fi
+  fi
   while IFS= read -r inst; do
     name=$(basename "$inst")
     mods=$(instance_mods_dir "$inst")

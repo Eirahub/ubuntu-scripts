@@ -14,13 +14,6 @@ elif v >= [1, 17]:      print(17)
 PY
 }
 
-java_path() {
-  local p
-  for p in /usr/lib/jvm/temurin-"$1"-"$JAVA_KIND"-*/bin/java /usr/lib/jvm/temurin-"$1"-*/bin/java; do
-    if [ -x "$p" ]; then echo "$p"; return 0; fi
-  done
-}
-
 # set_java <instance.cfg> <java-sti>: skriver "endret" hvis filen ble endret
 set_java() {
   python3 -I - "$1" "$2" <<'PY'
