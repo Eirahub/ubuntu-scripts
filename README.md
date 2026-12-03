@@ -37,9 +37,9 @@ Etter det er alt styrt herfra: endringer som pushes til `main` når laptopene ve
 | `intellij` | IntelliJ IDEA Community 2025.2.x i `/opt`, fjerner snap-versjonen |
 | `brave` | Brave fra apt og standard nettleser. Åpner `BRAVE_URL` ved innlogging (uten "gjenopprett sider"-spørsmål), bokmerkelinje med kurslenker, ingen passordlagring, uten Rewards/Wallet/VPN/AI, SafeSearch |
 | `vscode` (bruker) | Utvidelsene i `VSCODE_EXTENSIONS`, ingen telemetri og ingen "stoler du på mappa?"-spørsmål |
-| `multimc` | Installerer MultiMC i `~/MultiMC` hvis den mangler, oppdaterer når nedlastingen endres, setter minnet Minecraft får |
+| `multimc` | Installerer MultiMC i `~/MultiMC` hvis den mangler og oppdaterer når nedlastingen endres. Setter den opp så oppstartsveiviseren ikke vises: norsk (`MULTIMC_LANGUAGE`), Java `MULTIMC_JAVA`, minnet Minecraft får, ingen analytics og ingen oppdateringsspørsmål |
 | `instance-java` | Gir hver MultiMC-instans riktig Java (26.x: 25, 1.20.5 til 1.21.x: 21, 1.17 til 1.20.4: 17) |
-| `halisoncode` | Siste [Halison Code](https://github.com/halisonworks/mod-halisoncode) (og Fabric API) i MultiMC-instansene |
+| `halisoncode` | Siste [Halison Code](https://github.com/halisonworks/mod-halisoncode) (og Fabric API) i MultiMC-instansene, og en ny instans for den nyeste Minecraft-versjonen i siste release |
 | `elevbruker` | Elevbrukeren `bruker`: aldri admin, logges inn automatisk |
 | `ssh` | SSH-server: bare admin-kontoene, bare med nøklene i `SSH_KEYS`, aldri passord |
 | `tailscale` | Tailscale fra den offisielle apt-kilden. Logges inn én gang med `TAILSCALE_AUTHKEY` (og taggene i `TAILSCALE_TAGS`), en innlogget laptop røres ikke |
@@ -51,7 +51,9 @@ Etter det er alt styrt herfra: endringer som pushes til `main` når laptopene ve
 | `desktop` | Fester MultiMC, Terminal, VS Code og IntelliJ i taskbar, fjerner festede apper som ikke finnes, og midtstiller ikonene |
 
 Halison Code legges i instanser som har moden fra før, eller som har `Halison` i navnet.
-Lag f.eks. en Fabric-instans som heter `Halison Code 1.21.11`, så fylles den ved neste kjøring.
+Når siste release har en nyere Minecraft-versjon enn instansene, lages `Halison Code <versjon>` med
+`HALISON_NEW_INSTANCE_LOADER` (NeoForge). Eldre instanser blir liggende. Lag gjerne flere selv, f.eks. en
+Fabric-instans som heter `Halison Code 1.21.11`, så fylles den ved neste kjøring.
 
 ## Nullstille elevbrukeren mellom kurs
 
@@ -66,8 +68,8 @@ innloggingsskjermen, så ingenting er i bruk.
 ## Elevbruker og admin
 
 Elevene bruker `bruker`, som logges inn automatisk og ikke er admin. Admin-kontoen på hver laptop (f.eks. `pc-01`)
-er urørt: logg ut, eller bruk SSH. Første gang må Microsoft-kontoen legges inn i MultiMC hos `bruker`, og en instans
-med `Halison` i navnet lages. Det overlever nullstilling.
+er urørt: logg ut, eller bruk SSH. MultiMC hos `bruker` er klar med Halison-instansen; bare
+Microsoft-kontoen må legges inn, én gang. Den overlever nullstilling.
 
 SSH fra admin-PC-en: `ssh pc-01@eira-pc-01.local` (bare med nøkkelen i `SSH_KEYS`).
 

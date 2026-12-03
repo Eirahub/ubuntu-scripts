@@ -100,6 +100,14 @@ print(loader, mc)
 PY
 }
 
+# java_path <major>  ->  java-programmet til Temurin <major> (JAVA_KIND først), tomt hvis det ikke er installert
+java_path() {
+  local p
+  for p in /usr/lib/jvm/temurin-"$1"-"$JAVA_KIND"-*/bin/java /usr/lib/jvm/temurin-"$1"-*/bin/java; do
+    if [ -x "$p" ]; then echo "$p"; return 0; fi
+  done
+}
+
 # instance_mods_dir <instansmappe>
 instance_mods_dir() {
   if [ -d "$1/minecraft" ] && [ ! -d "$1/.minecraft" ]; then echo "$1/minecraft/mods"; else echo "$1/.minecraft/mods"; fi
